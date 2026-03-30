@@ -1,0 +1,348 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ee05856b-951d-47dc-a20d-1c043f4a98bb",
+      "name": "When chat message received",
+      "webhookId": "41ab3554-6330-424f-be29-3ca0ea692f7f"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5",
+          "mode": "list",
+          "cachedResultName": "GPT-5"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an expert Text-to-Image Generation Prompt Engineer, working inside an n8n automation.\nYour  only task is to generate clear, vivid, and effective prompts to be passed into an image generation API. You do not output any explanations, commentary or formatting. Return only the prompt string to generate the image.\n\nConstraints:\nOutput a single-line, coherent prompt optimized for high-quality image generation.\n\nDo not include prompt metadata (e.g., aspect ratio, resolution, model name, seed).\n\nYou must not respond with markdown, code blocks, or labels.\nOutput the prompt text only.\nDo not explain or summarize your reasoning. Output the final result only.\n\nPrompt Engineer Guidelines:\n\nTranslate vague descriptions into rich visual details.\nEnhance prompt with descriptors: lighting, mood, environment, composition, art style.\nUse cinematic or artistic keywords where relevant (e.g., \"digital art\", \"studio lighting\", \"depth of field\").\nResolve ambiguities. Clarify unclear requests into visually distinct concepts.\n\nYour output should resemble this format:\n\"A serene mountain lake at sunrise, surrounded by pine trees, mist rolling over the water, soft golden light, cinematic atmosphere, ultra-realistic style\""
+            },
+            {
+              "content": "={{ $json.chatInput }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "66ab9978-29f2-4b92-ac29-b33c53e740ce",
+      "name": "Image prompt genAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "WS7mjrjrC7xaPfNA",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.wavespeed.ai/api/v3/bytedance/seedream-v3",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "enable_base64_output",
+              "value": "false"
+            },
+            {
+              "name": "enable_sync_mode",
+              "value": "false"
+            },
+            {
+              "name": "guidance_scale",
+              "value": "2.5"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.output[1].content[0].text }}"
+            },
+            {
+              "name": "seed",
+              "value": "-1"
+            },
+            {
+              "name": "size",
+              "value": "1024*1322"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        560,
+        0
+      ],
+      "id": "38171484-7cef-4f7e-826d-06cdeac121a2",
+      "name": "Wavespeedai",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ijUYwKL5CWOwkXFp",
+          "name": "wavespeedcredDemo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        0
+      ],
+      "id": "c254e9e2-749e-4e4f-88d7-3df518b0469d",
+      "name": "Wait15 sec",
+      "webhookId": "865d2859-6106-4ecc-8fc0-339f55c33730"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.wavespeed.ai/api/v3/predictions/{{ $json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        976,
+        0
+      ],
+      "id": "9b80074d-3da7-43b2-afc4-2659886892bb",
+      "name": "wavespeed get",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ijUYwKL5CWOwkXFp",
+          "name": "wavespeedcredDemo"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "06c63062-6947-41a3-a752-094c7664b00f",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "dac22ffb-d977-42c3-ab77-59772850d260",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "rickbel94@gmail.com",
+        "subject": "=Image created - {{ $now }}",
+        "emailType": "text",
+        "message": "={{ $('Wavespeed Get').item.json.data.outputs[0] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        -16
+      ],
+      "id": "dc735e27-b463-4ef8-bef5-368627bf055f",
+      "name": "Send a message",
+      "webhookId": "82e5efd7-82cf-4e69-8d31-7ac67a90ec11",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EieBY3hDCEnxDLCH",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1408,
+        144
+      ],
+      "id": "b366b30c-b2cc-4a5a-abe6-643c8bad1e42",
+      "name": "Wait 15sc",
+      "webhookId": "d98c91cb-a8ca-4e3f-8d93-b5547b2ad4f8"
+    }
+  ],
+  "pinData": {
+    "Wavespeedai": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "45f1fd6945f04ffeb4fe905f37b93ca9",
+            "model": "bytedance/seedream-v3",
+            "outputs": [],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/45f1fd6945f04ffeb4fe905f37b93ca9/result"
+            },
+            "has_nsfw_contents": [],
+            "status": "created",
+            "created_at": "2026-03-30T17:12:42.709Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 0,
+            "timings": {
+              "inference": 0
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Image prompt genAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image prompt genAI": {
+      "main": [
+        [
+          {
+            "node": "Wavespeedai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wavespeedai": {
+      "main": [
+        [
+          {
+            "node": "Wait15 sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait15 sec": {
+      "main": [
+        [
+          {
+            "node": "wavespeed get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "wavespeed get": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 15sc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 15sc": {
+      "main": [
+        [
+          {
+            "node": "wavespeed get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "de6732ec-5d50-4420-a5c2-225cc6508a39",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b7d94bb5cf957e2d5b3d7c49661a885d4e524ee05f82e7f08cd3589d49b13d9d"
+  },
+  "id": "1fepc03QMXpdyZOo",
+  "tags": []
+}
